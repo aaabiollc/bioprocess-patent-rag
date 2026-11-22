@@ -6,3 +6,5 @@ pinecone-client
 sentence-transformers
 pytest
 python-dotenv
+
+llama-index-embeddings-huggingface
