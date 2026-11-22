@@ -28,4 +28,4 @@ def cleanup_test_db():
     yield
     import shutil
     if os.path.exists("./test_chroma_db"):
-        shutil.rmtree("./test_chroma_db")
+        shutil.rmtree("./test_chroma_db", ignore_errors=True)
