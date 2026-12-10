@@ -27,7 +27,6 @@ jobs:
       - name: Install CPU-only PyTorch and dependencies
         run: |
           pip install --upgrade pip
-          pip install torch --index-url https://pytorch.org
           pip install -r requirements.txt
 
       - name: Run pytest suite
