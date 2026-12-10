@@ -154,21 +154,21 @@ def prior_art_synthesizer(state: AgentState) -> Dict[str, Any]:
     else:
         lines.append("- *No specific process constraints detected; ran broad semantic/lexical search.*")
 
-    lines.extend([
+        lines.extend([
         "",
         "## Prior-Art Comparison Matrix",
         "",
-        "| Patent ID | Assignee | Relevance Score | Citation Section | Key Technical Overlap |",
-        "| :--- | :--- | :---: | :--- | :--- |",
+        "| Patent ID | Relevance Score | Citation Section | Key Technical Overlap |",
+        "| :--- | :---: | :--- | :--- |",
     ])
 
     if not docs:
-        lines.append("| *No matching documents found* | — | — | — | — |")
+        lines.append("| *No matching documents found* | — | — | — |")
     else:
         for doc in docs:
             clean_snippet = " ".join(doc["text"].split())[:140] + "..."
             lines.append(
-                f"| **{doc['patent_id']}** | {doc['assignee']} | `{doc['score']}` | {doc['section']} | {clean_snippet} |"
+                f"| **{doc['patent_id']}** | `{doc['score']}` | {doc['section']} | {clean_snippet} |"
             )
 
     lines.extend([
