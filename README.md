@@ -103,4 +103,4 @@ python agent_graph.py --query "Precision fermentation of recombinant beta-lactog
 ## Open-Core & Consulting Services
 
 * **Open-Source Engine (This Repo):** Free for academic researchers, R&D scientists, and IP analysts conducting preliminary technical landscape exploration.
-* **Formal FTO & Patent Strategy:** Automated RAG tools accelerate technical discovery, **not legal clearance**. For formal Freedom to Operate (FTO) opinions, white-space mapping, and patent drafting, contact **AAA Bio LLC**.
+* **Formal FTO & Patent Strategy:** Automated RAG tools accelerate technical discovery, **not legal clearance**. For formal Freedom to Operate (FTO) opinions, white-space mapping, and patent drafting, contact **AAA Bio LLC** at aaabiollc@gmail.com or visit us at https://aaabioconsulting.com.
