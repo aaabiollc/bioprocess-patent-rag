@@ -99,7 +99,7 @@ class PatentIndexer:
 
         return self.index
 
-    def get_retriever(self, similarity_top_k: int = 3):
+    def get_retriever(self, similarity_top_k: int = 4):
         """Returns a Hybrid Retriever combining Dense BGE vectors and Sparse BM25 via Reciprocal Rank Fusion."""
         if self.index is None or not self.nodes:
             self.index_documents(force_reindex=False)
