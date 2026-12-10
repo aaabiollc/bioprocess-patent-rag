@@ -263,12 +263,14 @@ if __name__ == "__main__":
         help="Technical R&D query describing host strain, target protein, scale, or unit operations.",
     )
     parser.add_argument(
-        "--top-k",
-        type=int,
-        default=4,
-        help="Number of top-ranked patent chunks to retrieve (default: 4).",
-)
-args = parser.parse_args()
-app = create_patent_graph(top_k=args.top_k)
-result = app.invoke({"query": args.query})
-print(result["final_report"])
+    "--top-k",
+    type=int,
+    default=4,
+    help="Number of top-ranked patent chunks to retrieve (default: 4).",
+    )
+    args = parser.parse_args()
+
+    app = create_patent_graph(top_k=args.top_k)
+    result = app.invoke({"query": args.query})
+    print(result["final_report"])
+
