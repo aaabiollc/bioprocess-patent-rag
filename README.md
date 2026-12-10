@@ -78,7 +78,21 @@ python agent_graph.py --query "Precision fermentation of recombinant beta-lactog
 * `Architechture.md`: Internal engineering standards and IP handling guardrails.
 
 ---
+## Frequently Asked Questions (FAQ)
 
+### Does this send our proprietary strain designs or process queries to external APIs?
+**No.** BioPatent RAG is built with a zero-data-leakage, offline-first architecture. Embeddings are generated locally via HuggingFace (`BAAI/bge-small-en-v1.5`), and vectors are stored on your local disk via ChromaDB. No R&D queries, strain names, or unpublished process parameters leave your environment.
+
+### Can we use this output as legal Freedom to Operate (FTO) clearance?
+**No.** Automated RAG tools accelerate early-stage technical landscape screening by surfacing relevant patents in minutes rather than days, helping R&D teams avoid duplicating existing processes before spending wet-lab budget. Formal FTO opinions, legal claim-chart mapping, and patentability determinations require review by registered patent counsel (**AAA Bio LLC**).
+
+### Why does the output table separate Independent Claims from Dependent Claims?
+**Independent Claims** (e.g., Claim 1) define the broadest legal boundary of a patent, whereas **Dependent Claims** (e.g., Claims 2–3) cover narrower commercial embodiments such as specific bioreactor volumes, pH thresholds, or membrane materials. Separating them helps R&D leaders immediately see whether prior art blocks their core process or only a narrow operating parameter.
+
+### Can this be customized to search full USPTO XML dumps or internal lab notebooks?
+**Yes.** Because ingestion, retrieval, and synthesis are decoupled into modular LangGraph nodes, the pipeline can be extended to parse bulk USPTO/EPO XML feeds, filter by CPC classification codes (`C12P`, `A23J`), or index internal Electronic Lab Notebooks (ELNs) and batch records.
+
+---
 ## Open-Core & Consulting Services
 
 * **Open-Source Engine (This Repo):** Free for academic researchers, R&D scientists, and IP analysts conducting preliminary technical landscape exploration.
