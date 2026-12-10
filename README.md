@@ -75,7 +75,7 @@ python agent_graph.py --query "Precision fermentation of recombinant beta-lactog
 * `agent_graph.py`: LangGraph state machine orchestrating the Decomposer, Retriever, and Synthesizer nodes.
 * `sample_corpus/`: Curated subset of bioprocess patent briefs (`US_SAMPLE_001` through `US_SAMPLE_004`) covering upstream fermentation, TFF fouling mitigation, continuous chromatography, and synthetic casein micelle assembly.
 * `tests/`: `pytest` suite validating parameter extraction accuracy and citation grounding.
-* `GEMINI.md`: Internal engineering standards and IP handling guardrails.
+* `Architechture.md`: Internal engineering standards and IP handling guardrails.
 
 ---
 
