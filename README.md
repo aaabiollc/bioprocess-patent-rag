@@ -47,8 +47,15 @@ python -m venv venv
 source venv/bin/activate  # On Windows: venv\Scripts\activate
 pip install -r requirements.txt
 ```
+### 2. Ingesting Your Own Patent Corpus (USPTO / Lens.org)
 
-### 2. Ingest Sample Bioprocess Corpus & Run Analysis
+Because `indexer.py` uses LlamaIndex's `SimpleDirectoryReader`, you can replace or expand `sample_corpus/` with real patent documents without modifying the codebase:
+
+1. **Export Patents:** Download full-text patent grants or applications (`.pdf`, `.txt`, or `.md`) from **USPTO Patent Center**, **Google Patents**, or **Lens.org** filtered by relevant CPC codes (e.g., `C12P` for fermentation processes, `A23J` for protein compositions).
+2. **Add to Corpus Directory:** Drop the exported files into `./sample_corpus/` (or pass a custom folder path to `PatentIndexer(corpus_dir="./your_patents")`).
+3. **Rebuild the Hybrid Index:** Run `python indexer.py` to vectorize the new documents into ChromaDB and update the BM25 lexical index.
+
+### 3. Run Analysis
 
 ```bash
 # Vectorize sample precision fermentation & downstream processing briefs
