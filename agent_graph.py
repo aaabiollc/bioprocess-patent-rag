@@ -1,4 +1,5 @@
 import argparse
+import logging
 import re
 from typing import Any, Dict, List, Optional, Tuple, TypedDict
 
@@ -7,22 +8,32 @@ from pydantic import BaseModel, Field
 
 from indexer import PatentIndexer
 
+# Suppress verbose LlamaIndex MockLLM console output during offline CLI demos
+logging.getLogger("llama_index.core.llm_predictor").setLevel(logging.ERROR)
+
+
 class BioprocessParameters(BaseModel):
     host_organism: Optional[str] = Field(
-        None, description="Expression host or microbial strain (e.g., Komagataella phaffii, Pichia pastoris)"
+        None,
+        description="Expression host or microbial strain (e.g., Komagataella phaffii, Pichia pastoris)",
     )
     target_product: Optional[str] = Field(
-        None, description="Target molecule or formulation (e.g., beta-lactoglobulin, casein micelles)"
+        None,
+        description="Target molecule or formulation (e.g., beta-lactoglobulin, casein micelles)",
     )
     feedstock: Optional[str] = Field(
-        None, description="Carbon source or induction substrate (e.g., methanol, glucose, glycerol)"
+        None,
+        description="Carbon source or induction substrate (e.g., methanol, glucose, glycerol)",
     )
     scale: Optional[str] = Field(
-        None, description="Bioreactor working volume or operating mode (e.g., >10,000L, 50,000L)"
+        None,
+        description="Bioreactor working volume or operating mode (e.g., >10,000L, 50,000L)",
     )
     unit_operations: List[str] = Field(
-        default_factory=list, description="Upstream or downstream unit operations (e.g., TFF, PCC Chromatography)"
+        default_factory=list,
+        description="Upstream or downstream unit operations (e.g., TFF, PCC Chromatography)",
     )
+
 
 class RetrievedPatent(TypedDict):
     patent_id: str
@@ -31,12 +42,14 @@ class RetrievedPatent(TypedDict):
     score: float
     text: str
 
+
 class AgentState(TypedDict):
     query: str
     extracted_params: Dict[str, Any]
     expanded_query: str
     retrieved_docs: List[RetrievedPatent]
     final_report: str
+
 
 def _extract_bioprocess_params(query: str) -> BioprocessParameters:
     """Extracts structured bioprocess parameters with taxonomic and unit-op normalization."""
@@ -57,7 +70,7 @@ def _extract_bioprocess_params(query: str) -> BioprocessParameters:
         target = "Synthetic casein micelles (alpha-s1, beta, kappa)"
 
     scale_match = re.search(r"([<>]?\s*\d[\d,]*\s*(?:l|liters|ml|gal)\b)", q_lower)
-    scale = scale_match.group(1).upper() if scale_match else None
+    scale = scale_match.group(1).strip().upper() if scale_match else None
     if "continuous" in q_lower:
         scale = f"{scale} / Continuous" if scale else "Continuous"
     elif "fed-batch" in q_lower or "fed batch" in q_lower:
@@ -87,6 +100,7 @@ def _extract_bioprocess_params(query: str) -> BioprocessParameters:
         unit_operations=unit_ops,
     )
 
+
 def _classify_section_and_claim_scope(text: str) -> Tuple[str, str]:
     """Identifies the source section and separates Independent vs. Dependent claims."""
     section = "Specification & Claims"
@@ -111,6 +125,24 @@ def _classify_section_and_claim_scope(text: str) -> Tuple[str, str]:
 
     return section, claim_scope
 
+
+def _clean_patent_id(raw_id: str) -> str:
+    """Extracts short patent ID (e.g., US_SAMPLE_001) from longer filenames."""
+    match = re.match(r"([A-Z]{2}_SAMPLE_\d+)", raw_id)
+    return match.group(1) if match else raw_id
+
+
+def _format_snippet(text: str, max_len: int = 125) -> str:
+    """Strips Markdown headings so the table snippet shows actual technical content."""
+    body_lines = [
+        line.strip()
+        for line in text.splitlines()
+        if not line.strip().startswith("#") and line.strip()
+    ]
+    clean_text = " ".join(body_lines)
+    return (clean_text[:max_len] + "...") if len(clean_text) > max_len else clean_text
+
+
 def query_decomposer(state: AgentState) -> Dict[str, Any]:
     """Node 1: Decomposes R&D query into structured CPPs and builds an expanded search query."""
     params = _extract_bioprocess_params(state["query"])
@@ -128,6 +160,7 @@ def query_decomposer(state: AgentState) -> Dict[str, Any]:
         "expanded_query": expanded_query,
     }
 
+
 def build_retriever_node(indexer: PatentIndexer, top_k: int = 4):
     """Node 2 Factory: Injects a pre-initialized PatentIndexer for hybrid BGE + BM25 retrieval."""
     retriever = indexer.get_retriever(similarity_top_k=top_k)
@@ -141,18 +174,24 @@ def build_retriever_node(indexer: PatentIndexer, top_k: int = 4):
             meta = res.metadata or {}
             text = res.text.strip()
             detected_section, claim_scope = _classify_section_and_claim_scope(text)
+            raw_id = meta.get("patent_id", meta.get("file_name", "Unknown"))
 
             structured_docs.append({
-                "patent_id": meta.get("patent_id", meta.get("file_name", "Unknown")),
-                "section": meta.get("section") if meta.get("section") != "Claims & Specification" else detected_section,
+                "patent_id": _clean_patent_id(raw_id),
+                "section": (
+                    meta.get("section")
+                    if meta.get("section") not in (None, "Claims & Specification")
+                    else detected_section
+                ),
                 "claim_scope": claim_scope,
-                "score": round(getattr(res, "score", 0.0) or 0.0, 3),
+                "score": round(getattr(res, "score", 0.0) or 0.0, 4),
                 "text": text,
             })
 
         return {"retrieved_docs": structured_docs}
 
     return hybrid_retriever
+
 
 def prior_art_synthesizer(state: AgentState) -> Dict[str, Any]:
     """Node 3: Synthesizes retrieved prior art into a citation-backed matrix with claim scope separation."""
@@ -169,7 +208,7 @@ def prior_art_synthesizer(state: AgentState) -> Dict[str, Any]:
         for key, val in params.items():
             formatted_val = ", ".join(val) if isinstance(val, list) else val
             if formatted_val:
-                lines.append(f"- **{key.replace('_', ' ').title()}:** {formatted_val}")
+                lines.append(f"- **{key.replace('_', ' ').title()}:** {formatted_val.strip()}")
     else:
         lines.append("- *No specific process constraints detected; executed broad hybrid search.*")
 
@@ -177,17 +216,17 @@ def prior_art_synthesizer(state: AgentState) -> Dict[str, Any]:
         "",
         "## Prior-Art Comparison Matrix",
         "",
-        "| Patent ID | Relevance Score | Cited Section | Claim Scope | Technical Overlap Summary |",
-        "| :--- | :---: | :--- | :--- | :--- |",
+        "| Rank | Patent ID | RRF Score | Cited Section | Claim Scope | Technical Disclosure Summary |",
+        "| :---: | :--- | :---: | :--- | :--- | :--- |",
     ])
 
     if not docs:
-        lines.append("| *No matching documents found* | — | — | — | — |")
+        lines.append("| — | *No matching documents found* | — | — | — | — |")
     else:
-        for doc in docs:
-            clean_snippet = " ".join(doc["text"].split())[:130] + "..."
+        for idx, doc in enumerate(docs, start=1):
+            clean_snippet = _format_snippet(doc["text"])
             lines.append(
-                f"| **{doc['patent_id']}** | `{doc['score']}` | {doc['section']} | {doc['claim_scope']} | {clean_snippet} |"
+                f"| **#{idx}** | **{doc['patent_id']}** | `{doc['score']:.4f}` | {doc['section']} | {doc['claim_scope']} | {clean_snippet} |"
             )
 
     lines.extend([
@@ -197,6 +236,7 @@ def prior_art_synthesizer(state: AgentState) -> Dict[str, Any]:
     ])
 
     return {"final_report": "\n".join(lines)}
+
 
 def create_patent_graph(indexer: Optional[PatentIndexer] = None, top_k: int = 4):
     active_indexer = indexer or PatentIndexer()
@@ -213,6 +253,7 @@ def create_patent_graph(indexer: Optional[PatentIndexer] = None, top_k: int = 4)
 
     return workflow.compile()
 
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Run Bioprocess Prior-Art & Landscape Analysis")
     parser.add_argument(
@@ -226,9 +267,8 @@ if __name__ == "__main__":
         type=int,
         default=4,
         help="Number of top-ranked patent chunks to retrieve (default: 4).",
-    )
-    args = parser.parse_args()
-
-    app = create_patent_graph(top_k=args.top_k)
-    result = app.invoke({"query": args.query})
-    print(result["final_report"])
+)
+args = parser.parse_args()
+app = create_patent_graph(top_k=args.top_k)
+result = app.invoke({"query": args.query})
+print(result["final_report"])
